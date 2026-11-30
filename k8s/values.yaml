@@ -1,0 +1,9 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/tc2-fiap/sqs-bridge
+  tag: latest
+  pullPolicy: Always
+
+# The queue URL and region are not set here: they come from the umbrella chart's
+# global.aws.* (the notifications-function stack's QueueUrl output).

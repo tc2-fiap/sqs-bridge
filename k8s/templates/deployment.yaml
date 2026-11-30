@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sqs-bridge
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: sqs-bridge
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: sqs-bridge
+  template:
+    metadata:
+      labels:
+        app: sqs-bridge
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+      automountServiceAccountToken: false
+      containers:
+        - name: sqs-bridge
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: RabbitMq__Host
+              valueFrom:
+                configMapKeyRef:
+                  name: sqs-bridge-config
+                  key: RABBITMQ_HOST
+            - name: RabbitMq__VirtualHost
+              valueFrom:
+                configMapKeyRef:
+                  name: sqs-bridge-config
+                  key: RABBITMQ_VIRTUALHOST
+            - name: RabbitMq__Username
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-credentials
+                  key: RABBITMQ_DEFAULT_USER
+            - name: RabbitMq__Password
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-credentials
+                  key: RABBITMQ_DEFAULT_PASS
+            - name: Sqs__QueueUrl
+              valueFrom:
+                configMapKeyRef:
+                  name: sqs-bridge-config
+                  key: SQS_QUEUE_URL
+            - name: Sqs__Region
+              valueFrom:
+                configMapKeyRef:
+                  name: sqs-bridge-config
+                  key: SQS_REGION
+            # Read by the AWS SDK's default credential chain. The IAM user behind this key
+            # can do exactly one thing: sqs:SendMessage on the notifications queue.
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-credentials
+                  key: BRIDGE_AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-credentials
+                  key: BRIDGE_AWS_SECRET_ACCESS_KEY
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
