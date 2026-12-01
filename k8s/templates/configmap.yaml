@@ -7,6 +7,6 @@ data:
   # Fail at render time, not at runtime: a bridge installed without a queue would
   # otherwise only start crash-looping (and the system silently stop sending email).
   SQS_QUEUE_URL: {{ required "global.aws.queueUrl is required: use the QueueUrl output of the notifications-function stack (see orchestration's README)" (.Values.global.aws).queueUrl | quote }}
-  SQS_REGION: {{ (.Values.global.aws).region | default "us-east-1" | quote }}
+  SQS_REGION: {{ (.Values.global.aws).region | default "us-east-2" | quote }}
   RABBITMQ_HOST: "rabbitmq"
   RABBITMQ_VIRTUALHOST: "/"
