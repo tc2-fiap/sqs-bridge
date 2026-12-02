@@ -1,3 +1,5 @@
+{{- $p := (.Values.global.notifications).processor | default "local" }}
+{{- if or (eq $p "lambda") (eq $p "both") }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,3 +12,4 @@ data:
   SQS_REGION: {{ (.Values.global.aws).region | default "us-east-2" | quote }}
   RABBITMQ_HOST: "rabbitmq"
   RABBITMQ_VIRTUALHOST: "/"
+{{- end }}
