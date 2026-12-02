@@ -1,24 +1,13 @@
 #!/usr/bin/env bash
-# Runs the test suite in a .NET SDK container. With LIVE=1 it also starts ElasticMQ (an
-# SQS-compatible emulator) so the SqsQueueSender tests hit a real SQS API instead of being skipped.
+# Runs the whole suite in a .NET SDK container, with line coverage. The SQS tests start their own ElasticMQ (an SQS-compatible
+# emulator) through Testcontainers, so the Docker socket is mounted and the container uses the host network to reach it
+# (notes.md 113). Without Docker access those tests are skipped with a message. Turn Cloudflare WARP off before the first pull.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-NET=fiap-bridge-test
-EXTRA=()
-if [ "${LIVE:-0}" = "1" ]; then
-  docker rm -f fiap-bridge-sqs >/dev/null 2>&1 || true
-  docker network rm "$NET" >/dev/null 2>&1 || true
-  docker network create "$NET" >/dev/null
-  docker run -d --name fiap-bridge-sqs --network "$NET" softwaremill/elasticmq-native:latest >/dev/null
-  trap 'docker rm -f fiap-bridge-sqs >/dev/null 2>&1; docker network rm "$NET" >/dev/null 2>&1' EXIT
-  sleep 4
-  EXTRA=(--network "$NET" -e SQS_ENDPOINT=http://fiap-bridge-sqs:9324)
-fi
-
-docker run --rm "${EXTRA[@]}" \
-  --user "$(id -u):$(id -g)" \
+docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock \
+  -e TESTCONTAINERS_HOST_OVERRIDE=localhost -e TESTCONTAINERS_RYUK_DISABLED=true \
   -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e DOTNET_NOLOGO=1 \
   -v "$PWD":/src -w /src/tests/FiapGames.SqsBridge.Tests \
   mcr.microsoft.com/dotnet/sdk:10.0 \
-  dotnet test --nologo
+  dotnet test --nologo --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory /tmp/coverage

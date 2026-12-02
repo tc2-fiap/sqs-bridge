@@ -21,8 +21,7 @@ Implantado pelo chart Helm [`orchestration`](https://github.com/tc2-fiap/orchest
 ## Testar
 
 ```bash
-./scripts/test.sh           # só Docker; os testes de SQS são pulados
-LIVE=1 ./scripts/test.sh    # + os testes de SQS contra o ElasticMQ (emulador compatível com SQS)
+./scripts/test.sh           # todos os testes, com cobertura; só Docker (o ElasticMQ, um emulador compatível com SQS, sobe sozinho, por Testcontainers)
 ```
 
 ## Documentação

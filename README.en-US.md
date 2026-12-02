@@ -21,8 +21,7 @@ Deployed by the [`orchestration`](https://github.com/tc2-fiap/orchestration) Hel
 ## Test
 
 ```bash
-./scripts/test.sh           # Docker only; the SQS tests are skipped
-LIVE=1 ./scripts/test.sh    # + the SQS tests against ElasticMQ (an SQS-compatible emulator)
+./scripts/test.sh           # all tests, with coverage; Docker only (ElasticMQ, an SQS-compatible emulator, starts itself through Testcontainers)
 ```
 
 ## Documentation
