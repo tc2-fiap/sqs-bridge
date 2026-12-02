@@ -11,7 +11,7 @@ data:
   # Local SQS (ElasticMQ, started by the umbrella chart): the queue URL is derived from the emulator's address and queue name.
   SQS_QUEUE_URL: {{ printf "%s/000000000000/%s" $local.sqsUrl $local.queueName | quote }}
   SQS_SERVICE_URL: {{ $local.sqsUrl | quote }}
-  SQS_REGION: "us-east-1"
+  SQS_REGION: {{ (.Values.global.aws).region | default "us-east-2" | quote }}
 {{- else }}
   # Fail at render time, not at runtime: a bridge installed without a queue would
   # otherwise only start crash-looping (and the system silently stop sending email).
