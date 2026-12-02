@@ -6,8 +6,11 @@ metadata:
   name: sqs-bridge-config
   namespace: {{ .Values.global.namespace }}
 data:
-{{- $local := ((.Values.global.aws).local | default dict) }}
-{{- if $local.enabled }}
+{{- $aws := ((.Values.global).aws | default dict) }}
+{{- $local := ($aws.local | default dict) }}
+{{- $target := (.Values.global.notifications).lambdaTarget | default "auto" }}
+{{- if eq $target "auto" }}{{ $target = ternary "local" "aws" (and $local.enabled (not $aws.queueUrl)) }}{{ end }}
+{{- if eq $target "local" }}
   # Local SQS (ElasticMQ, started by the umbrella chart): the queue URL is derived from the emulator's address and queue name.
   SQS_QUEUE_URL: {{ printf "%s/000000000000/%s" $local.sqsUrl $local.queueName | quote }}
   SQS_SERVICE_URL: {{ $local.sqsUrl | quote }}
