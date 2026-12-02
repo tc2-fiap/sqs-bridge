@@ -6,10 +6,19 @@ metadata:
   name: sqs-bridge-config
   namespace: {{ .Values.global.namespace }}
 data:
+{{- $local := ((.Values.global.aws).local | default dict) }}
+{{- if $local.enabled }}
+  # Local SQS (ElasticMQ, started by the umbrella chart): the queue URL is derived from the emulator's address and queue name.
+  SQS_QUEUE_URL: {{ printf "%s/000000000000/%s" $local.sqsUrl $local.queueName | quote }}
+  SQS_SERVICE_URL: {{ $local.sqsUrl | quote }}
+  SQS_REGION: "us-east-1"
+{{- else }}
   # Fail at render time, not at runtime: a bridge installed without a queue would
   # otherwise only start crash-looping (and the system silently stop sending email).
-  SQS_QUEUE_URL: {{ required "global.aws.queueUrl is required: use the QueueUrl output of the notifications-function stack (see orchestration's README)" (.Values.global.aws).queueUrl | quote }}
+  SQS_QUEUE_URL: {{ required "global.aws.queueUrl is required: use the QueueUrl output of the notifications-function stack (see orchestration's README), or set global.aws.local.enabled=true" (.Values.global.aws).queueUrl | quote }}
+  SQS_SERVICE_URL: ""
   SQS_REGION: {{ (.Values.global.aws).region | default "us-east-2" | quote }}
+{{- end }}
   RABBITMQ_HOST: "rabbitmq"
   RABBITMQ_VIRTUALHOST: "/"
 {{- end }}

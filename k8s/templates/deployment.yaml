@@ -71,6 +71,11 @@ spec:
                 configMapKeyRef:
                   name: sqs-bridge-config
                   key: SQS_QUEUE_URL
+            - name: Sqs__ServiceUrl
+              valueFrom:
+                configMapKeyRef:
+                  name: sqs-bridge-config
+                  key: SQS_SERVICE_URL
             - name: Sqs__Region
               valueFrom:
                 configMapKeyRef:
